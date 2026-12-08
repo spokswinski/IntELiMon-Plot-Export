@@ -115,10 +115,7 @@ python intelimon_plot_export.py
 - **Locally:** double-click **`build_exe.bat`** on Windows. It builds in an isolated `.venv` with the pinned libraries and writes `dist\IntELiMonPlotExport.exe`. See [INSTALL.md](INSTALL.md) for details.
 - **On GitHub:** the [Build Windows exe](.github/workflows/build-release.yml) workflow builds the .exe on a Windows runner for every push to `main`; download it from the run's artifacts.
   - Before uploading, it runs the .exe on NAD27 test points in Alaska and New Mexico. It fails if the output is off by more than 1 cm from verified values, which catches missing datum grids.
-  - **To publish a release**, push a version tag; the .exe and its checksum are attached automatically:
-    ```
-    git tag v0.3.0 && git push origin v0.3.0
-    ```
+  - **To publish a release**, create one on GitHub (*Releases → Draft a new release*, new tag such as `v0.3.1`, **Publish release**), or push a version tag. The workflow builds and tests the .exe and attaches it, with its checksum, to the release within about 3 minutes.
 
 ### Project layout
 | Path | Contents |
