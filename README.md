@@ -17,7 +17,7 @@ The compiled program is a single file, `IntELiMonPlotExport.exe`. It needs **no
 Python, no installer and no admin rights**, and it works fully offline.
 
 1. Go to the **[latest release](https://github.com/spokswinski/IntELiMon-Plot-Export/releases/latest)**
-   and download **`IntELiMonPlotExport.exe`** (about 100 MB) from the *Assets* list.
+   and download **`IntELiMonPlotExport.exe`** (about 75 MB) from the *Assets* list.
 2. Move it wherever you like, for example your Desktop or `C:\Tools\IntELiMon\`.
 3. Optional: right-click it → **Show more options → Send to → Desktop (create shortcut)**.
 4. Double-click to run. The first launch takes 5–15 seconds while it unpacks; later launches are faster.
