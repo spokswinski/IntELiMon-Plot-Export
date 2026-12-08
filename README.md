@@ -1,84 +1,149 @@
-# IntELiMon plot location export tool (v0.3)
+# IntELiMon plot location export tool
 
-Windows desktop tool (.exe) that takes **one** Shapefile, KML or KMZ of plot
-points in any datum or projection, reprojects it to **EPSG:3857 (Web Mercator)**
-and writes a three-column CSV:
+A small Windows program for IntELiMon field crews and analysts. It takes a
+Shapefile, KML or KMZ of plot points **in any datum or projection**, reprojects
+them to **EPSG:3857 (Web Mercator)** and writes a three-column CSV of
+`site`, `plot` and `geom` (WKT point).
+
+![IntELiMon plot location export tool after an export](docs/screenshot.png)
+
+**Current version:** 0.3 · **Platform:** 64-bit Windows 10 / 11 · **License:** [GPL-3.0](LICENSE)
+
+---
+
+## Download and install
+
+The compiled program is a single file, `IntELiMonPlotExport.exe`. It needs **no
+Python, no installer and no admin rights**, and it works fully offline.
+
+1. Go to the **[latest release](https://github.com/spokswinski/IntELiMon-Plot-Export/releases/latest)**
+   and download **`IntELiMonPlotExport.exe`** (about 100 MB) from the *Assets* list.
+2. Move it wherever you like, for example your Desktop or `C:\Tools\IntELiMon\`.
+3. Optional: right-click it → **Show more options → Send to → Desktop (create shortcut)**.
+4. Double-click to run. The first launch takes 5–15 seconds while it unpacks; later launches are faster.
+
+**If Windows blocks it the first time.** The .exe isn't code-signed yet, so you may see:
+- **"Windows protected your PC" (SmartScreen):** click **More info → Run anyway**. You only need to do this once per PC.
+- **Opened from an email or browser download and it won't start:** right-click the .exe → **Properties** → tick **Unblock** → **OK**.
+- **Antivirus quarantines it:** single-file Python apps sometimes trigger false positives. Ask IT to allow-list the file. You can check it's the genuine file by comparing its SHA-256 with the `.sha256` file on the release page:
+  `certutil -hashfile IntELiMonPlotExport.exe SHA256`
+
+**Requirements:** 64-bit Windows 10 or 11, and about 400 MB free in your temp folder (the program unpacks there while running and cleans up when it closes).
+
+**Updating:** download the new release and replace the old .exe.
+**Uninstalling:** delete the .exe. It doesn't write to the registry or install anything.
+
+---
+
+## How to use it
+
+Work top to bottom through the four numbered boxes, then click **Export plot locations**.
+
+| Step | What to do |
+|---|---|
+| **1. Input file** | Click **Browse…** and pick one `.shp`, `.kml` or `.kmz` of plot points. Underneath, the tool shows the file's coordinate system, number of features and geometry type. For a shapefile, keep its `.dbf`, `.shx` and `.prj` files in the same folder. |
+| **2. Output folder** | This is filled in with the input file's folder. Click **Browse…** to choose somewhere else. |
+| **3. Site code** | Type the **5-character** site code (e.g. `VALLE`). The counter under the box turns red until you have exactly 5 characters. |
+| **4. Plot ID column** | Choose the attribute column that holds the **4-character** plot IDs. A column with "plot" in its name (or `Name` in a KML) is picked automatically. The preview underneath shows the first few values and warns, in red, if any aren't 4 characters. |
+| **Export** | Click **Export plot locations**. The log shows each step, and a message confirms where the file was saved. |
+
+### What you get
+
+A file named **`<SITE>_plot_locations.csv`** (e.g. `VALLE_plot_locations.csv`) in the output folder. If one already exists, you'll be asked before it's replaced.
+
+```csv
+site,plot,geom
+VALLE,0001,POINT (-11836509.815 4282320.413)
+VALLE,0002,POINT (-11836342.453 4282435.393)
+```
 
 | Column | Content |
 |---|---|
-| `site` | 5-character site code typed in the tool |
-| `plot` | 4-character plot ID from the attribute column you pick |
-| `geom` | 2D WKT point in EPSG:3857, e.g. `POINT (-11836509.885 4282320.589)` (Z is always dropped) |
+| `site` | The 5-character site code you typed |
+| `plot` | The 4-character plot ID from the column you chose |
+| `geom` | The plot location as a 2D WKT point in EPSG:3857, in metres to 3 decimal places. Elevation (Z) is always dropped. |
 
-Output file: `<SITE>_plot_locations.csv` in the chosen folder (the tool asks before replacing an existing one).
+### When the export stops
 
-## Workflow (GUI)
-1. **Input file**: Browse to a .shp, .kml or .kmz. The tool shows the source CRS, feature count and geometry type.
-2. **Output folder**: defaults to the input file's folder.
-3. **Site code**: limited to 5 characters, with a live counter.
-4. **Plot ID column**: dropdown of the file's attribute columns. A column containing "plot" (or "Name" in KML) is preselected. A preview shows the first values and flags any that aren't 4 characters.
-5. **Export plot locations**.
+The tool checks the data before writing anything and explains any problem:
 
-## Validation rules (the export stops with a clear message)
-- Site code must be exactly 5 characters.
-- Every plot value must be exactly 4 characters. Blank values count as invalid. The error lists the offending rows. Values aren't padded, so `1` stays `1` and fails; store IDs as text like `0001`.
-- Points only. Polygons and lines reject the file. A MultiPoint holding a single point is accepted.
-- A shapefile without a `.prj` is rejected, because its datum is unknown. KML/KMZ are always WGS84 by spec.
-- Points beyond about ±85° latitude are rejected because they're invalid in Web Mercator.
-
-Not blocking: duplicate plot IDs are noted in the log.
-
-## Datum accuracy (CONUS and Alaska)
-The tool bundles 63 datum-shift grids (about 11 MB) in `proj_grids/`:
-- **NADCON grids:** NAD27 to NAD83 for CONUS, Alaska, and the St. George, St. Paul and St. Lawrence Island datums.
-- **HARN/HPGN grids:** every state's HARN grid.
-- **Canadian NTv2 grids:** PROJ prefers these near the border.
-
-A dense test sweep (935 points across CONUS and Alaska, including the Aleutians west of 180°) found the best available datum shift everywhere for NAD27, NAD83, NAD83(HARN) and NAD83(2011).
-Expected accuracy is about 1–2 m for NAD83 variants and a few metres for NAD27. Without the grids, NAD27 in Alaska is off by 2–30 m and island datums by up to about 180 m.
-
-WGS datums: WGS 84 and all its GPS realizations (G730 through G2296) pass straight through. WGS 72 and WGS 72BE get their published shifts (8–20 m).
-
-The tool shows a warning before export and lets you cancel in two cases:
-- A file's datum lacks its best grid (rare outside the US).
-- No published shift exists at all and PROJ would apply none (e.g. WGS 66, obscure local datums).
-Note: EPSG:3857 is WGS84-based, so ~1–2 m of NAD83/WGS84 ambiguity is inherent to the output. It's fine for navigating to plots but isn't survey-grade.
-
-## Branding
-The window uses the IntELiMon DST's "Aurora Glass" look:
-- **Colors:** navy background, aurora header band, mint `#8ff0e2` accent.
-- **Fonts:** Sora headings and Inter body text.
-- **Logos:** the IntELiMon hex logo, the NMC CAFES logo, and the DST's sponsor plate (USGS, FWS, USFS, BIA, NPS, SERDP/ESTCP).
-
-Everything lives in `assets/`:
-| File | Use |
+| Message | What to do |
 |---|---|
-| `intelimon_logo.png`, `cafes_logo.png`, `sponsor_*.png` | Pre-sized logos (Tk can't resample smoothly) |
-| `header_bg.png` | Pre-rendered aurora gradient for the header |
-| `intelimon.ico` | Window and .exe icon |
-| `fonts/IMN*.ttf` | Static Sora/Inter instances (SIL OFL, licences included). Loaded privately at runtime, nothing is installed |
+| Site code must be exactly 5 characters | Fix the site code. |
+| *N* plot value(s) aren't exactly 4 characters (rows listed) | Fix those rows, or pick a different column. Numbers aren't zero-padded, so store IDs as **text** like `0001` rather than numbers like `1`. Blank IDs also count as invalid. |
+| This file has non-point feature(s) | Only points can be exported. Convert polygons or lines to points (e.g. plot centres) first. A MultiPoint holding a single point is accepted. |
+| This shapefile has no .prj file | The coordinate system is unknown. Put the `.prj` back next to the `.shp`, or re-export the layer from your GIS. |
+| Some points fall outside Web Mercator's valid range | A point is beyond about ±85° latitude. This usually means the coordinates are bad. |
 
-If an asset is missing the app still runs, falling back to Segoe UI and text labels. Tk limitations vs. the DST: cards have square corners and no blur.
+**Warnings you can override:** if the file's datum has no accurate shift to WGS 84 (rare; e.g. WGS 66 or an obscure local datum), the tool warns you before exporting and lets you cancel. Duplicate plot IDs are noted in the log but don't stop the export.
 
-## Run from source
+### Datum accuracy
+
+The program includes the NOAA and NRCan datum-shift grids for **CONUS and Alaska**, so older data is shifted accurately:
+
+- **NAD83, NAD83(HARN), NAD83(2011):** accurate to about 1–2 m.
+- **NAD27:** accurate to a few metres, including Alaska and the St. George, St. Paul and St. Lawrence Island datums. Without the grids, NAD27 in Alaska would be off by 2–30 m and the island datums by up to about 180 m.
+- **WGS 84 and all its GPS realizations:** pass straight through. KML and KMZ files are always WGS 84.
+- **WGS 72:** gets its published shift.
+
+EPSG:3857 is defined on WGS 84, so about 1–2 m of NAD83/WGS 84 difference is inherent in the output. That's fine for mapping and navigating to plots, but it isn't survey-grade.
+
+### Command line (optional)
+
+The same .exe can run without the window, for scripting:
+
 ```
-python -m venv venv
-venv\Scripts\activate
+IntELiMonPlotExport.exe <input.shp|.kml|.kmz> <output folder> <SITE> <plot column>
+```
+
+It exits with code 0 on success and 1 if the export stops. Because it's a windowed program it doesn't print to the console; check the CSV, or use `start /wait` and `%ERRORLEVEL%` in a batch file.
+
+---
+
+## For developers
+
+### Run from source
+Requires Python 3.11–3.13.
+```
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
-python intelimon_plot_export.py                                # GUI
-python intelimon_plot_export.py in.shp C:\out VALLE PLOT_ID    # CLI
+python intelimon_plot_export.py
 ```
 
-## Build the .exe (on Windows)
-Double-click **`build_exe.bat`**. It creates an isolated `.venv`, installs the pinned libraries and builds a **single-file** `dist\IntELiMonPlotExport.exe` (about 100 MB, no Python needed to run it). See **INSTALL.md** for step-by-step build and deployment instructions.
+### Build the .exe
+- **Locally:** double-click **`build_exe.bat`** on Windows. It builds in an isolated `.venv` with the pinned libraries and writes `dist\IntELiMonPlotExport.exe`. See [INSTALL.md](INSTALL.md) for details.
+- **On GitHub:** the [Build Windows exe](.github/workflows/build-release.yml) workflow builds the .exe on a Windows runner for every push to `main`; download it from the run's artifacts.
+  - Before uploading, it runs the .exe on NAD27 test points in Alaska and New Mexico. It fails if the output is off by more than 1 cm from verified values, which catches missing datum grids.
+  - **To publish a release**, push a version tag; the .exe and its checksum are attached automatically:
+    ```
+    git tag v0.3.0 && git push origin v0.3.0
+    ```
 
-## Tested
-- [x] UTM NAD83 shapefile → correct 3857 coordinates, Z dropped
-- [x] KML with a single-point MultiPoint → accepted
-- [x] Plot IDs not 4 characters → export stops and lists the rows
-- [x] Polygon file → rejected; bad site code → rejected; missing file → clear error
-- [x] Branded GUI (v0.3) opens, loads a file, fills the column dropdown and preview, exports (Linux/Tk)
-- [x] NAD27 in NM, WA, ME, FL Keys, Fairbanks, Juneau, Utqiagvik, Adak, Attu, St. Paul Island: grid-based shift, no warning
-- [x] NAD27 UTM 6N and NAD83 Alaska Albers convert cleanly
-- [x] Single-file PyInstaller build (Linux) runs with an empty environment; NAD27 Alaska/NM output identical to the script, so bundled grids load
-- [ ] Single-file .exe on a clean Windows machine
+### Project layout
+| Path | Contents |
+|---|---|
+| `intelimon_plot_export.py` | The whole program: core reprojection logic plus the Tkinter GUI |
+| `assets/` | Logos, the aurora header image, the icon and fonts (IntELiMon DST "Aurora Glass" branding) |
+| `proj_grids/` | 63 datum-shift grids (about 11 MB), re-downloadable with `fetch_grids.py` |
+| `build_exe.bat`, `version_info.txt`, `requirements.txt` | Windows build script, .exe version resource, and the pinned library versions |
+| `.github/` | CI build, smoke test and release workflow |
+
+---
+
+## License
+
+Copyright © 2026 New Mexico Consortium (NMC CAFES).
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the **GNU General Public License** as published by the Free
+Software Foundation, either version 3 of the License, or (at your option) any
+later version. It is distributed WITHOUT ANY WARRANTY; see [LICENSE](LICENSE)
+for the full text. The license covers both the source code and the compiled
+`IntELiMonPlotExport.exe`.
+
+**Third-party material bundled with the program** keeps its own terms:
+- **Fonts:** Sora and Inter, under the SIL Open Font License 1.1 (`assets/fonts/OFL-*.txt`).
+- **Datum grids:** NOAA grids are US Government public domain; NRCan grids are under the Open Government Licence – Canada. Both come from [OSGeo PROJ-data](https://github.com/OSGeo/PROJ-data).
+- **Libraries:** GeoPandas, pandas, NumPy, Shapely, pyproj/PROJ, pyogrio/GDAL and PyInstaller under their own open-source licenses. These are compatible with distribution under the GPL; the PyInstaller bootloader is covered by its GPL exception.
+- **Logos:** the IntELiMon, NMC CAFES, USGS, USFWS, USFS, BIA, NPS and SERDP/ESTCP logos belong to their owners and are **not** licensed under the GPL. If you redistribute a modified version, remove or replace them unless you have permission to use them.

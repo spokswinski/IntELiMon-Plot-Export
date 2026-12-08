@@ -1,5 +1,9 @@
 # IntELiMon plot location export tool v0.3: building and installing the single .exe
 
+> **Just want to use the tool?** Download the ready-made `IntELiMonPlotExport.exe` from the
+> [latest release](https://github.com/spokswinski/IntELiMon-Plot-Export/releases/latest) and follow the
+> install steps in the [README](README.md#download-and-install). This page is for building the .exe yourself.
+
 The result is one file, `IntELiMonPlotExport.exe` (about 100 MB). It runs on any
 64-bit Windows 10/11 PC with **no Python or other software installed**. The datum
 grids, fonts and logos are all inside it.

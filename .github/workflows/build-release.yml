@@ -1,0 +1,77 @@
+name: Build Windows exe
+
+# Builds the single-file IntELiMonPlotExport.exe on a Windows runner.
+# Every push to main builds and tests it (download from the run's artifacts).
+# Pushing a tag like v0.3.0 also publishes it as a GitHub Release.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      - name: Build single-file exe
+        run: >
+          pyinstaller --noconfirm --clean --onefile --windowed
+          --name IntELiMonPlotExport
+          --icon assets\intelimon.ico
+          --version-file version_info.txt
+          --collect-all pyogrio --collect-all pyproj --collect-all shapely
+          --add-data "proj_grids;proj_grids"
+          --add-data "assets;assets"
+          --exclude-module matplotlib --exclude-module IPython --exclude-module pytest
+          intelimon_plot_export.py
+
+      - name: Smoke test the exe (NAD27 Alaska + New Mexico)
+        run: python .github\scripts\smoke_test.py dist\IntELiMonPlotExport.exe
+
+      - name: Checksum
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash dist\IntELiMonPlotExport.exe -Algorithm SHA256).Hash.ToLower()
+          "$h  IntELiMonPlotExport.exe" | Out-File -Encoding ascii dist\IntELiMonPlotExport.exe.sha256
+          Get-Content dist\IntELiMonPlotExport.exe.sha256
+          "{0:N1} MB" -f ((Get-Item dist\IntELiMonPlotExport.exe).Length / 1MB)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: IntELiMonPlotExport-windows
+          path: |
+            dist/IntELiMonPlotExport.exe
+            dist/IntELiMonPlotExport.exe.sha256
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: IntELiMon plot location export tool ${{ github.ref_name }}
+          files: |
+            dist/IntELiMonPlotExport.exe
+            dist/IntELiMonPlotExport.exe.sha256
+          body: |
+            Single-file Windows build. No Python or other software needed.
+
+            **Install:** download `IntELiMonPlotExport.exe` below, save it anywhere (e.g. your Desktop), and double-click it.
+            Windows may show "Windows protected your PC" the first time: click **More info → Run anyway**.
+            See the [README](https://github.com/${{ github.repository }}#readme) for full instructions.
+
+            Requires 64-bit Windows 10 or 11. Licensed under GPL-3.0.
