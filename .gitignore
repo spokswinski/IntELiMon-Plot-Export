@@ -1,0 +1,9 @@
+# Build output
+.venv/
+build/
+dist/
+*.spec
+__pycache__/
+*.pyc
+# Local test output
+*_plot_locations.csv
